@@ -25,3 +25,11 @@ dist-ssr
 
 # Claude Code / local tooling
 .claude
+
+# backend secrets and data (never commit)
+backend/config.php
+backend/data/
+backend/*.sqlite
+
+# ready-to-upload copy of the backend
+backend-upload.zip

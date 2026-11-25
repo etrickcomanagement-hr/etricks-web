@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { sendInquiry } from './api.js'
 import { m as motion, AnimatePresence } from 'framer-motion'
 import { Reveal, Words, Magnetic, ease } from './ui.jsx'
 import { FAQS, CONTACT } from './data.js'
@@ -43,16 +44,11 @@ export function ContactBox() {
     if (Date.now() - (window.__etSent || 0) < 30000) { setState('error'); return } // one message per 30s
     window.__etSent = Date.now()
     setState('sending')
-    try {
-      const r = await fetch('https://formsubmit.co/ajax/' + CONTACT.email, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ name: d.name, email: d.email, phone: d.phone || 'Not provided', message: d.msg, _subject: 'New enquiry from ' + d.name + ' (etricks website)', _template: 'table' }),
-      })
-      const j = await r.json()
-      if (!r.ok || String(j.success) === 'false') throw new Error('fail')
-      form.reset(); setState('ok')
-    } catch { setState('error') }
+    const res = await sendInquiry({
+      kind: 'contact', name: d.name, email: d.email, phone: d.phone, message: d.msg,
+      formsubmit: { fields: { name: d.name, email: d.email, phone: d.phone || 'Not provided', message: d.msg }, subject: 'New enquiry from ' + d.name + ' (etricks website)' },
+    })
+    if (res.ok) { form.reset(); setState('ok') } else setState(res.error === 'rate_limited' ? 'wait' : 'error')
   }
   return (
     <section className="section contact" id="contact"><div className="wrap cgrid">
@@ -82,6 +78,7 @@ export function ContactBox() {
             <button type="submit" className="btn btn-p send" disabled={state === 'sending'}>{state === 'sending' ? 'Sending...' : <>Send My Enquiry <span className="arr">↗</span></>}</button>
             <div role="status" aria-live="polite">
               {state === 'ok' && <p className="msg ok-m">Thank you! Your enquiry has been sent. We will get back to you soon.</p>}
+              {state === 'wait' && <p className="msg err-m">You sent a message a moment ago. Please wait a minute and try again.</p>}
               {state === 'error' && <p className="msg err-m">Something went wrong and your enquiry was not sent. Please try again, or email us at <a href={'mailto:' + CONTACT.email}>{CONTACT.email}</a> or message us on WhatsApp.</p>}
             </div>
           </div>

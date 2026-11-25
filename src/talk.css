@@ -72,3 +72,7 @@
 .f-cta{display:flex;gap:26px;align-items:center;flex-wrap:wrap;margin-top:44px}
 @media(max-width:900px){.fsplit{grid-template-columns:1fr}.fleft{position:static;max-width:520px}.fp-badge{border-radius:0 0 0 28px}}
 .tc-pic img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+
+/* a time somebody else already booked */
+.slot.taken,.slot:disabled{opacity:.3;text-decoration:line-through;cursor:not-allowed}
+.slot.taken:hover,.slot:disabled:hover{border-color:var(--line);background:none}

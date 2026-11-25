@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { m as motion, AnimatePresence } from 'framer-motion'
 import { Words, Reveal, Magnetic, ease } from './ui.jsx'
 import { CONTACT, BOOKING } from './data.js'
+import { sendInquiry, getTakenSlots } from './api.js'
 
 /* ---------- the spinning orb ---------- */
 function polygon(sides, r) {
@@ -49,6 +50,8 @@ function nextDays() {
   return out
 }
 const fmtDay = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+const pad = (n) => String(n).padStart(2, '0')
+const isoDay = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
 const fmtLong = (d) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 
 function BookingDialog({ onClose }) {
@@ -58,6 +61,10 @@ function BookingDialog({ onClose }) {
   const [slot, setSlot] = useState(null)
   const [state, setState] = useState('idle') // idle | sending | ok | error
   const first = useRef(null)
+  const [taken, setTaken] = useState({}) // times other people already booked, from our backend
+  const loadTaken = () => getTakenSlots(days.map(isoDay)).then(setTaken)
+  useEffect(() => { loadTaken() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const isTaken = (d, t) => (taken[isoDay(d)] || []).includes(t)
 
   useEffect(() => {
     const k = (e) => e.key === 'Escape' && onClose()
@@ -74,20 +81,16 @@ function BookingDialog({ onClose }) {
     if (Date.now() - (window.__etSent || 0) < 30000) { setState('error'); return } // one message per 30s
     window.__etSent = Date.now()
     setState('sending')
-    try {
-      const r = await fetch('https://formsubmit.co/ajax/' + CONTACT.email, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          name: d.name, email: d.email, phone: d.phone || 'Not provided',
-          preferred_day: fmtLong(day), preferred_time: slot + ' (' + BOOKING.tz + ')', message: d.msg || 'No note',
-          _subject: 'Call request: ' + fmtDay(day) + ', ' + slot + ' (' + d.name + ')', _template: 'table',
-        }),
-      })
-      const j = await r.json()
-      if (!r.ok || String(j.success) === 'false') throw new Error('fail')
-      setState('ok')
-    } catch { setState('error') }
+    const res = await sendInquiry({
+      kind: 'booking', name: d.name, email: d.email, phone: d.phone, message: d.msg, day: isoDay(day), time: slot,
+      formsubmit: {
+        fields: { name: d.name, email: d.email, phone: d.phone || 'Not provided', preferred_day: fmtLong(day), preferred_time: slot + ' (' + BOOKING.tz + ')', message: d.msg || 'No note' },
+        subject: 'Call request: ' + fmtDay(day) + ', ' + slot + ' (' + d.name + ')',
+      },
+    })
+    if (res.ok) { setState('ok'); loadTaken(); return }
+    if (res.error === 'slot_taken') { await loadTaken(); setSlot(null); setStep(1); setState('taken'); return }
+    setState(res.error === 'rate_limited' ? 'wait' : 'error')
   }
 
   return (
@@ -116,8 +119,9 @@ function BookingDialog({ onClose }) {
                   ))}
                 </div>
                 <div className="slots" role="radiogroup" aria-label="Time">
-                  {BOOKING.slots.map((s) => <button key={s} role="radio" aria-checked={slot === s} className={'slot ' + (slot === s ? 'on' : '')} onClick={() => setSlot(s)}>{s}</button>)}
+                  {BOOKING.slots.map((s) => <button key={s} role="radio" aria-checked={slot === s} disabled={isTaken(day, s)} title={isTaken(day, s) ? 'Already booked' : undefined} className={'slot ' + (slot === s ? 'on' : '') + (isTaken(day, s) ? ' taken' : '')} onClick={() => { setSlot(s); setState('idle') }}>{s}</button>)}
                 </div>
+                {state === 'taken' && <p className="msg err-m">That time was just booked by someone else. Please pick another time.</p>}
                 <div className="dlg-f">
                   <span>{slot ? fmtLong(day) + ' · ' + slot : 'Select a time to continue'}</span>
                   <button className="btn btn-p" disabled={!slot} onClick={() => setStep(2)}>Continue <span className="arr">→</span></button>
@@ -135,6 +139,7 @@ function BookingDialog({ onClose }) {
                   <span className="note">Your details are only used to arrange the call.</span>
                   <button type="submit" className="btn btn-p" disabled={state === 'sending'}>{state === 'sending' ? 'Sending...' : <>Request this call <span className="arr">↗</span></>}</button>
                 </div>
+                {state === 'wait' && <p className="msg err-m">You sent a request a moment ago. Please wait a minute and try again.</p>}
                 {state === 'error' && <p className="msg err-m">Something went wrong and your request was not sent. Please try again, or email <a href={'mailto:' + CONTACT.email}>{CONTACT.email}</a>.</p>}
               </form>
             )}

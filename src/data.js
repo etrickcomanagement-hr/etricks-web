@@ -10,6 +10,10 @@ export const CONTACT = {
   youtube: 'https://www.youtube.com/@eTricksbyshahmohsin',
 }
 
+// Our own backend (saves enquiries and bookings, emails the team). Leave url empty to keep using FormSubmit.
+// When it is set up, put its address here, for example 'https://api.etricks.co' (no slash at the end).
+export const BACKEND = { url: import.meta.env.VITE_BACKEND_URL || '' }
+
 // Call booking: which weekdays (0 = Sun ... 6 = Sat) and time slots to offer. Times are Pakistan time.
 export const BOOKING = {
   days: [1, 2, 3, 4, 5, 6],
