@@ -11,7 +11,8 @@ where everything lives, and what is still unfinished.
 - Live: **https://www.etricks.co** (served by Vercel). `https://etricks.co` currently redirects to `www` (see "Open items").
 - Code: GitHub repo `etrickcomanagement-hr/etricks-web`, branch `main`. Vercel deploys automatically on every push to `main`.
 - Domain `etricks.co` is registered at **Namecheap** and its DNS is at Namecheap (A record for `@`, CNAME for `www` to Vercel).
-- There is also a **Hostinger** shared hosting plan (PHP + MySQL). It currently holds only an empty WordPress placeholder. It is meant for the backend in `backend/` and for the `hello@etricks.co` mailbox.
+- The backend (enquiries, call bookings, dashboard) runs on **Railway** (Node + Postgres), see section 8.
+- There is also a **Hostinger** shared hosting plan. It currently holds only an empty WordPress placeholder. It may be used for the `hello@etricks.co` mailbox. The owner chose Railway, not Hostinger, for the backend.
 
 ## 2. How the owner works (important)
 
@@ -95,16 +96,18 @@ Images: `public/`. Portfolio screenshots: `public/results/`. Convert new images 
 ## 8. Forms, booking and the backend
 
 - Contact form (`sections.jsx`) and booking dialog (`talk.jsx`) both call `sendInquiry()` in **`src/api.js`**.
-- While `BACKEND.url` is empty, everything goes to **FormSubmit** (`https://formsubmit.co/ajax/hello@etricks.co`). FormSubmit needs a one-time activation click in the `hello@etricks.co` inbox, and that mailbox must exist. Not confirmed yet.
-- **`backend/`** is a small PHP + MySQL backend for Hostinger: `inquiry.php` (save + email + double-booking lock, returns 409 `slot_taken`), `slots.php` (taken times), `admin.php` (password inbox with status, filters, CSV), `lib/bootstrap.php`, `.htaccess`, `config.sample.php`. Setup steps: **`backend/SETUP.md`**.
-- When `BACKEND.url` is set (e.g. `https://api.etricks.co`), the site uses the backend, greys out taken times, and falls back to FormSubmit if the backend is down.
-- `config.php` holds secrets and is git-ignored. Never commit it. `backend-upload.zip` (git-ignored) is a ready-to-upload copy.
-- If you change `BOOKING` slots/days in `data.js`, the `booking` block in the server's `config.php` must match.
-- The backend was tested with a local PHP 8.4 + SQLite (43 checks) and in the browser; `.htaccess` and `mail()` can only be tested on Hostinger.
+- While `BACKEND.url` (in `src/data.js`) is empty, everything goes to **FormSubmit** (`https://formsubmit.co/ajax/hello@etricks.co`). FormSubmit needs a one-time activation click in the `hello@etricks.co` inbox, and that mailbox must exist. Not confirmed yet.
+- **`server/`** is the backend for **Railway**: Node 20+, Express 5, `pg`. Files: `src/app.js` (public API `POST /api/inquiry`, `GET /api/slots`, CORS, rate limit, spam trap, double-booking lock via a primary key, returns 409 `slot_taken`), `src/admin.js` (password dashboard at `/admin`: Upcoming meetings grouped by day with "Add to Google Calendar", Past meetings, Enquiries, Everything, status changes, CSV), `src/config.js` (all settings from env vars; the server refuses to start with weak secrets), `src/db.js` (Postgres schema, created on start), `src/mail.js` (email via **Resend HTTPS API**, because Railway blocks SMTP on normal plans), `src/index.js`.
+- Setup guide for the owner: **`server/SETUP-RAILWAY.md`**. Variables list: `server/.env.example`. Real values live only in Railway Variables, never in git.
+- When `BACKEND.url` is set (e.g. `https://api.etricks.co`), the site uses the backend, greys out booked times, and falls back to FormSubmit if the backend is down.
+- If you change `BOOKING` days/slots in `data.js`, also set `BOOKING_DAYS` / `BOOKING_SLOTS` in Railway to match.
+- Tests: `cd server && npm install && npm test` (17 tests on an in-memory Postgres, PGlite). Not covered by tests: the real `pg` driver against Railway Postgres and Resend email, which can only be checked once deployed. Local preview helper `server/.local-dev.mjs` is git-ignored.
+- Lesson learned: browsers send `Origin: null` for form posts when `Referrer-Policy: no-referrer`; the dashboard handles that. Always click through the dashboard in a real browser after changing it.
+- The earlier PHP/Hostinger backend was removed from the repo (still in git history before the Railway commit).
 
 ## 9. Security and SEO
 
-- Security headers + strict CSP in **both** `vercel.json` and `public/_headers`. Keep them in sync. Adding any outside service (scripts, iframes, APIs such as Cal.com) needs a CSP change or it will be blocked. `connect-src` allows `formsubmit.co` and `api.etricks.co`.
+- Security headers + strict CSP in **both** `vercel.json` and `public/_headers`. Keep them in sync. Adding any outside service (scripts, iframes, APIs such as Cal.com) needs a CSP change or it will be blocked. `connect-src` allows `formsubmit.co` and `api.etricks.co`. If the backend uses a `*.up.railway.app` address instead of `api.etricks.co`, add that exact host to both files.
 - `public/.well-known/security.txt`, `robots.txt`, `sitemap.xml` (edit by hand), `site.webmanifest`, icons, share image `og.jpg`.
 - Per-page title/description/canonical: `SEO` map + `useSeo` in `App.jsx`. Base meta and JSON-LD in `index.html`. URLs use `https://etricks.co` (no www).
 
@@ -114,11 +117,11 @@ Images: `public/`. Portfolio screenshots: `public/results/`. Convert new images 
 - In the browser preview, scroll with `window.__lenis.scrollTo(y, { immediate: true })`; images are lazy, so wait before checking them.
 - The `Words` heading reveal watches its wrapper (`useInView`); keep that pattern if you build new headings.
 
-## 11. Open items (as of 2 Dec 2026)
+## 11. Open items (as of 18 Dec 2026)
 
-1. **Unpushed commit**: `b50f546` (backend + forms wiring) and the commit that adds this file may only exist on the owner's PC. Check `git status` and ask before pushing.
-2. Backend not deployed yet: Hostinger database, `api` subdomain + Namecheap A record, upload, `config.php`, inbox password, then set `BACKEND.url`.
-3. Create the `hello@etricks.co` mailbox at Hostinger and add its MX/SPF records at Namecheap (do not touch the website A/CNAME records).
+1. **Deploy the backend on Railway** (owner does the clicking, follow `server/SETUP-RAILWAY.md`), then set `BACKEND.url`, push, and test one enquiry + one booking on the live site and in `/admin`.
+2. Resend account + verified domain for email notifications (optional; the dashboard works without it).
+3. Create the `hello@etricks.co` mailbox (Hostinger) and its MX/SPF records at Namecheap (do not touch the website A/CNAME records). Needed for FormSubmit activation and for receiving mail.
 4. Primary domain: the owner was asked to make `etricks.co` primary in Vercel (and redirect `www` to it), to match the canonical URLs. Not confirmed.
 5. Platform pages and results for Amazon, Shopify and Temu.
 6. Hostinger shows "Connect domain": do **not** click it, it would point the domain away from Vercel.

@@ -22,7 +22,7 @@ export async function sendInquiry({ kind, name, email, phone, message, day, time
     try {
       const ctl = new AbortController()
       const timer = setTimeout(() => ctl.abort(), 12000)
-      const r = await fetch(BACKEND.url + '/inquiry.php', {
+      const r = await fetch(BACKEND.url + '/api/inquiry', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ kind, name, email, phone, message, day, time }),
@@ -45,7 +45,7 @@ export async function sendInquiry({ kind, name, email, phone, message, day, time
 export async function getTakenSlots(days) {
   if (!BACKEND.url || !days.length) return {}
   try {
-    const r = await fetch(BACKEND.url + '/slots.php?days=' + days.join(','))
+    const r = await fetch(BACKEND.url + '/api/slots?days=' + days.join(','))
     const j = await r.json()
     return (r.ok && j.ok && j.taken) || {}
   } catch { return {} }

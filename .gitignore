@@ -26,10 +26,7 @@ dist-ssr
 # Claude Code / local tooling
 .claude
 
-# backend secrets and data (never commit)
-backend/config.php
-backend/data/
-backend/*.sqlite
-
-# ready-to-upload copy of the backend
-backend-upload.zip
+# local secrets for the backend (the real ones live in Railway Variables)
+server/.env
+server/node_modules/
+server/.local-dev.mjs
