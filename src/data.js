@@ -10,9 +10,9 @@ export const CONTACT = {
   youtube: 'https://www.youtube.com/@eTricksbyshahmohsin',
 }
 
-// Our own backend (saves enquiries and bookings, emails the team). Leave url empty to keep using FormSubmit.
-// When it is set up, put its address here, for example 'https://api.etricks.co' (no slash at the end).
-export const BACKEND = { url: import.meta.env.VITE_BACKEND_URL || '' }
+// Our own backend on Railway (saves enquiries and bookings, dashboard at /admin). An empty url means FormSubmit only.
+// No slash at the end. VITE_BACKEND_URL overrides it for local testing.
+export const BACKEND = { url: import.meta.env.VITE_BACKEND_URL || 'https://api.etricks.co' }
 
 // Call booking: which weekdays (0 = Sun ... 6 = Sat) and time slots to offer. Times are Pakistan time.
 export const BOOKING = {

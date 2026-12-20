@@ -96,7 +96,7 @@ Images: `public/`. Portfolio screenshots: `public/results/`. Convert new images 
 ## 8. Forms, booking and the backend
 
 - Contact form (`sections.jsx`) and booking dialog (`talk.jsx`) both call `sendInquiry()` in **`src/api.js`**.
-- While `BACKEND.url` (in `src/data.js`) is empty, everything goes to **FormSubmit** (`https://formsubmit.co/ajax/hello@etricks.co`). FormSubmit needs a one-time activation click in the `hello@etricks.co` inbox, and that mailbox must exist. Not confirmed yet.
+- `BACKEND.url` (in `src/data.js`) is `https://api.etricks.co` (Railway). If it is empty, everything goes to **FormSubmit** (`https://formsubmit.co/ajax/hello@etricks.co`). FormSubmit needs a one-time activation click in the `hello@etricks.co` inbox, and that mailbox must exist. Not confirmed yet.
 - **`server/`** is the backend for **Railway**: Node 20+, Express 5, `pg`. Files: `src/app.js` (public API `POST /api/inquiry`, `GET /api/slots`, CORS, rate limit, spam trap, double-booking lock via a primary key, returns 409 `slot_taken`), `src/admin.js` (password dashboard at `/admin`: Upcoming meetings grouped by day with "Add to Google Calendar", Past meetings, Enquiries, Everything, status changes, CSV), `src/config.js` (all settings from env vars; the server refuses to start with weak secrets), `src/db.js` (Postgres schema, created on start), `src/mail.js` (email via **Resend HTTPS API**, because Railway blocks SMTP on normal plans), `src/index.js`.
 - Setup guide for the owner: **`server/SETUP-RAILWAY.md`**. Variables list: `server/.env.example`. Real values live only in Railway Variables, never in git.
 - When `BACKEND.url` is set (e.g. `https://api.etricks.co`), the site uses the backend, greys out booked times, and falls back to FormSubmit if the backend is down.
@@ -119,7 +119,7 @@ Images: `public/`. Portfolio screenshots: `public/results/`. Convert new images 
 
 ## 11. Open items (as of 18 Dec 2026)
 
-1. **Deploy the backend on Railway** (owner does the clicking, follow `server/SETUP-RAILWAY.md`), then set `BACKEND.url`, push, and test one enquiry + one booking on the live site and in `/admin`.
+1. **The backend is deployed on Railway** at `https://api.etricks.co` (health check OK, DNS records at Namecheap, Railway plan allows one custom domain). After the site is pushed with `BACKEND.url` set, send one real test enquiry and one test booking on the live site, check them in `https://api.etricks.co/admin`, then delete the tests there.
 2. Resend account + verified domain for email notifications (optional; the dashboard works without it).
 3. Create the `hello@etricks.co` mailbox (Hostinger) and its MX/SPF records at Namecheap (do not touch the website A/CNAME records). Needed for FormSubmit activation and for receiving mail.
 4. Primary domain: the owner was asked to make `etricks.co` primary in Vercel (and redirect `www` to it), to match the canonical URLs. Not confirmed.
